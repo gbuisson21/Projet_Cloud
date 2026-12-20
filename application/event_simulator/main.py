@@ -1,6 +1,10 @@
 #boucle principale
 import sensor
 import sender
+import os
+
+api_url = os.environ.get("API_URL", "http://localhost")
+
 
 sensors_list = [
         {"id" : "sensor-001" , "type": "temperature", "unit": "celsius"}, 
@@ -11,4 +15,4 @@ sensors_list = [
 
 data = sensor.get_random_values(sensor=sensors_list)
 
-sender.send_data(data)
+sender.send_data(data, api_url, 5001)
