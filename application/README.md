@@ -16,3 +16,13 @@
 >Si on met pas de API_URL valeur de base a **http://localhost**
 
 ---
+
+# API :
+
+```bash
+1. docker build . -t api
+2. docker run -p 5001:5001 --rm  --name api api
+```
+
+- *-p 5001:5001* -> on relie le port 5001 du conteneur et le port 5001 du pc (car le simul envoi sur le port 5001 du pc)
+
