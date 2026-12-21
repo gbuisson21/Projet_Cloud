@@ -23,11 +23,7 @@ RAW_QUEUE = "sensor_raw"
 MONGO_URI = os.environ.get("MONGO_URI", "mongodb://localhost:27017/")
 MONGO_DB = os.environ.get("MONGO_DB", "emiot")
 
-# Un seul client pour toute l'application : il gère son propre pool de connexions et il est thread-safe.
-# La connexion réelle n'est ouverte qu'à la première requête (l'API démarre même si Mongo est absent).
-# serverSelectionTimeoutMS : on abandonne au bout de 3 s si Mongo ne répond pas (au lieu de 30 s).
 mongo = MongoClient(MONGO_URI, serverSelectionTimeoutMS=3000)
-# Collection remplie par les services temperature / humidity / air_quality
 measurements = mongo[MONGO_DB]["measurements"]
 
 REQUIRED_FIELDS = {"sensor_id", "type", "value", "unit", "timestamp"}
@@ -109,7 +105,7 @@ def parse_query():
 def find_sorted(query, limit):
     """Cherche les mesures dans MongoDB, de la plus récente à la plus ancienne."""
     cursor = (
-        measurements.find(query, {"_id": 0})  # on exclut _id : un ObjectId n'est pas sérialisable en JSON
+        measurements.find(query, {"_id": 0})
         .sort("timestamp", DESCENDING)
         .limit(limit)
     )
