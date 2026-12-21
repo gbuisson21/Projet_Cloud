@@ -1,9 +1,23 @@
+import json
+import os
 from datetime import datetime
 
+import pika
 from flask import Flask, jsonify, request
 
 app = Flask(__name__)
 
+# --- Configuration RabbitMQ (variables d'environnement, utiles pour Docker/Kubernetes) ---
+RABBITMQ_HOST = os.environ.get("RABBITMQ_HOST", "localhost")
+RABBITMQ_PORT = int(os.environ.get("RABBITMQ_PORT", 5672))
+RABBITMQ_USER = os.environ.get("RABBITMQ_USER", "guest")
+RABBITMQ_PASSWORD = os.environ.get("RABBITMQ_PASSWORD", "guest")
+
+EXCHANGE = "emiot"
+RAW_ROUTING_KEY = "sensor.raw"
+RAW_QUEUE = "sensor_raw"
+
+# temporaire, en attendant MongoDB
 EVENTS = []
 
 REQUIRED_FIELDS = {"sensor_id", "type", "value", "unit", "timestamp"}
@@ -36,6 +50,36 @@ def validate_event(event):
     return None
 
 
+def publish_event(event):
+    """Publie l'événement sur l'exchange topic avec la clé 'sensor.raw'."""
+    params = pika.ConnectionParameters(
+        host=RABBITMQ_HOST,
+        port=RABBITMQ_PORT,
+        credentials=pika.PlainCredentials(RABBITMQ_USER, RABBITMQ_PASSWORD),
+    )
+    # Une connexion par requête : BlockingConnection n'est pas thread-safe et Flask est multi-thread.
+    connection = pika.BlockingConnection(params)
+    try:
+        channel = connection.channel()
+
+        # Déclarations idempotentes : si ça existe déjà, RabbitMQ ne fait rien.
+        channel.exchange_declare(exchange=EXCHANGE, exchange_type="topic", durable=True)
+        channel.queue_declare(queue=RAW_QUEUE, durable=True)
+        channel.queue_bind(queue=RAW_QUEUE, exchange=EXCHANGE, routing_key=RAW_ROUTING_KEY)
+
+        channel.basic_publish(
+            exchange=EXCHANGE,
+            routing_key=RAW_ROUTING_KEY,
+            body=json.dumps(event),
+            properties=pika.BasicProperties(
+                content_type="application/json",
+                delivery_mode=pika.DeliveryMode.Persistent,
+            ),
+        )
+    finally:
+        connection.close()
+
+
 @app.get("/api/health")
 def health():
     return jsonify({"status": "ok"}), 200
@@ -49,7 +93,12 @@ def receive_event():
     if error:
         return jsonify({"error": error}), 400
 
-    EVENTS.append(event)
+    try:
+        publish_event(event)
+    except pika.exceptions.AMQPError as e:
+        return jsonify({"error": f"RabbitMQ indisponible : {e!r}"}), 503
+
+    EVENTS.append(event)  # temporaire, en attendant MongoDB
     return jsonify({"status": "accepted"}), 202
 
 
