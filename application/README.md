@@ -44,3 +44,7 @@ docker run --name rabbitmq -p 5672:5672 -p 15672:15672 -e RABBITMQ_DEFAULT_USER=
 1. docker build . -t triage
 2. docker run --rm --name triage -e RABBITMQ_HOST=host.docker.internal -e RABBITMQ_USER=User -e RABBITMQ_PASSWORD=password triage
 ```
+
+### Workflow data
+simul -> api -> **sensor_raw** -> triage lis dans la queue **sensor_raw** puis redirige entre les queues : *temperature / humidity/ air_quality*
+
