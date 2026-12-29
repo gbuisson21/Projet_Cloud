@@ -10,12 +10,10 @@ RABBITMQ_USER = os.environ.get("RABBITMQ_USER", "guest")
 RABBITMQ_PASSWORD = os.environ.get("RABBITMQ_PASSWORD", "guest")
 
 EXCHANGE = "emiot"
-RAW_ROUTING_KEY = "sensor.raw"
-RAW_QUEUE = "sensor_raw"
 VALID_TYPES = {"temperature", "humidity", "air_quality"}
 
 
-def on_message(channel, method, properties, body):
+def on_message(channel, method, properties,  body):
     # Lecture du JSON : message illisible -> rejeté
     try:
         event = json.loads(body)
@@ -34,6 +32,7 @@ def on_message(channel, method, properties, body):
         return
 
     # Nouvelle clé, ex : "temperature.sensor-001" -> reçue par le service qui écoute "temperature.*"
+
     routing_key = f"{event_type}.{sensor_id}"
     channel.basic_publish(
         exchange=EXCHANGE,
@@ -56,17 +55,30 @@ def main():
         credentials=pika.PlainCredentials(RABBITMQ_USER, RABBITMQ_PASSWORD),
         heartbeat=60,  # garde la connexion vivante entre deux messages
     )
+
     connection = pika.BlockingConnection(params)
     channel = connection.channel()
 
     channel.exchange_declare(exchange=EXCHANGE, exchange_type="topic", durable=True)
-    channel.queue_declare(queue=RAW_QUEUE, durable=True)
-    channel.queue_bind(queue=RAW_QUEUE, exchange=EXCHANGE, routing_key=RAW_ROUTING_KEY)
+
+    channel.queue_declare(queue="sensor_raw", durable=True)
+    channel.queue_declare(queue="temperature", durable=True)
+    channel.queue_declare(queue="humidity", durable=True)
+    channel.queue_declare(queue="air_quality", durable=True)
+
+
+    channel.queue_bind(queue="sensor_raw", exchange=EXCHANGE, routing_key="sensor.raw")
+    channel.queue_bind(queue="temperature", exchange=EXCHANGE, routing_key="temperature.*")
+    channel.queue_bind(queue="humidity", exchange=EXCHANGE, routing_key="humidity.*")
+    channel.queue_bind(queue="air_quality", exchange=EXCHANGE, routing_key="air_quality.*")
+
+
+
 
     channel.basic_qos(prefetch_count=10)  # max 10 messages en cours de traitement à la fois
-    channel.basic_consume(queue=RAW_QUEUE, on_message_callback=on_message)
+    channel.basic_consume(queue="sensor_raw", on_message_callback=on_message)
 
-    print(f"Triage en attente sur '{RAW_QUEUE}'...")
+    print(f"Triage en attente sur '{"sensor_raw"}'...")
     channel.start_consuming()  # boucle infinie : attend et traite les messages
 
 
