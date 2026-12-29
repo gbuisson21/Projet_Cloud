@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EMIoT</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>EMIoT</h1>
+    <p id="status">Chargement…</p>
+  </header>
+
+  <!-- Une carte par type de capteur, remplie par app.js -->
+  <main id="cards"></main>
+
+  <section class="card">
+    <h2>Valeurs anormales</h2>
+    <table>
+      <thead><tr><th>Date</th><th>Type</th><th>Capteur</th><th>Valeur</th></tr></thead>
+      <tbody id="alerts"></tbody>
+    </table>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>

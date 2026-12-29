@@ -1,0 +1,47 @@
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: emiot
+  namespace: gaspard-arthur
+spec:
+  parentRefs:                  # la Gateway déjà installée sur le cluster
+    - name: default-gateway
+      namespace: gateway
+  hostnames:
+    - emiot-gaspard-arthur.polytech-dijon.dev
+  rules:
+    - matches:                 # /api/... va vers l'API
+        - path:
+            type: PathPrefix
+            value: /api
+      backendRefs:
+        - name: api
+          port: 5001
+    - matches:                 # tout le reste va vers le front
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: front
+          port: 80
+---
+# La Gateway de Google teste "/" par défaut, mais l'API n'a rien à cette adresse (404).
+# On lui dit de tester /api/health à la place.
+apiVersion: networking.gke.io/v1
+kind: HealthCheckPolicy
+metadata:
+  name: api
+  namespace: gaspard-arthur
+spec:
+  default:
+    checkIntervalSec: 15
+    timeoutSec: 5
+    config:
+      type: HTTP
+      httpHealthCheck:
+        port: 5001
+        requestPath: /api/health
+  targetRef:
+    group: ""
+    kind: Service
+    name: api
