@@ -7,6 +7,7 @@ RABBITMQ_PORT = int(os.environ.get("RABBITMQ_PORT", 5672))
 RABBITMQ_USER = os.environ.get("RABBITMQ_USER", "guest")
 RABBITMQ_PASSWORD = os.environ.get("RABBITMQ_PASSWORD", "guest")
 
+TYPE =  os.environ.get("TYPE", "temperature")
 
 
 
@@ -26,7 +27,9 @@ channel.basic_qos(prefetch_count=1)
 
 
 
+channel.exchange_declare(exchange="emiot", exchange_type="topic", durable=True)
+channel.queue_declare(queue=TYPE, durable=True)
+channel.queue_bind(queue=TYPE, exchange="emiot", routing_key=f"{TYPE}.*")
 
-
-channel.basic_consume(queue="temperature", on_message_callback=process_data)
+channel.basic_consume(queue=TYPE , on_message_callback=process_data)
 channel.start_consuming()
