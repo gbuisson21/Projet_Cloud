@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: triage
+  namespace: gaspard-arthur
+  labels:
+    app: triage
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: triage
+  template:
+    metadata:
+      labels:
+        app: triage
+    spec:
+      containers:
+        - name: triage
+          image: europe-west1-docker.pkg.dev/polytech-dijon/polytech-dijon/emiot-triage:v1
+          envFrom:                 # toutes les valeurs de la ConfigMap
+            - configMapRef:
+                name: emiot-config
+          env:
+            - name: RABBITMQ_USER
+              valueFrom:
+                secretKeyRef:
+                  name: rabbitmq-auth
+                  key: username
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: rabbitmq-auth
+                  key: password
+          resources:
+            requests:
+              cpu: "4m"
+              memory: "32Mi"

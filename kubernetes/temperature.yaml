@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: temperature
+  namespace: gaspard-arthur
+  labels:
+    app: temperature
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: temperature
+  template:
+    metadata:
+      labels:
+        app: temperature
+    spec:
+      containers:
+        - name: temperature
+          image: europe-west1-docker.pkg.dev/polytech-dijon/polytech-dijon/emiot-service:v1
+          envFrom:                 # toutes les valeurs de la ConfigMap
+            - configMapRef:
+                name: emiot-config
+          env:
+            - name: TYPE           # la file que ce worker lit
+              value: temperature
+            - name: MIN_VALUE      # en dehors de min/max = anomalie
+              value: "-50"
+            - name: MAX_VALUE
+              value: "50"
+            - name: RABBITMQ_USER
+              valueFrom:
+                secretKeyRef:
+                  name: rabbitmq-auth
+                  key: username
+            - name: RABBITMQ_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: rabbitmq-auth
+                  key: password
+          resources:
+            requests:
+              cpu: "4m"
+              memory: "32Mi"

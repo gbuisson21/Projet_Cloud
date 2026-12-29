@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: emiot-config
+  namespace: gaspard-arthur
+data:
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: "5672"
+  MONGO_URI: mongodb://mongodb:27017/   # lu par l'API
+  URL_DB: mongodb                       # lu par les workers
+  PORT_DB: "27017"

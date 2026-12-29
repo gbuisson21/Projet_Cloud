@@ -1,0 +1,26 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: event-simulator
+  namespace: gaspard-arthur
+spec:
+  schedule: "* * * * *"            # toutes les minutes
+  concurrencyPolicy: Forbid        # pas de nouveau lancement si le précédent tourne encore
+  successfulJobsHistoryLimit: 1    # ne garde que le dernier pod terminé
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1              # une seule nouvelle tentative en cas d'échec
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: event-simulator
+              image: europe-west1-docker.pkg.dev/polytech-dijon/polytech-dijon/emiot-simulator:v1
+              env:
+                - name: API_URL    # le nom du Service de l'API
+                  value: http://api
+              resources:
+                requests:
+                  cpu: "4m"
+                  memory: "32Mi"
