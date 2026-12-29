@@ -22,7 +22,7 @@
 
 ```bash
 1. docker build . -t api
-2. docker run -p 5001:5001 -e RABBITMQ_HOST=host.docker.internal -e RABBITMQ_PORT=5672 -e RABBITMQ_USER=User -e RABBITMQ_PASSWORD=password -e MONGO_URI=mongodb://host.docker.internal:27017/ --rm --name api api
+2. docker run -p 5001:5001 -e RABBITMQ_HOST=host.docker.internal -e RABBITMQ_PORT=5672 -e RABBITMQ_USER=User -e RABBITMQ_PASSWORD=password -e MONGO_URI=mongodb://host.docker.internal:27017/ --rm --name api apia
 ```
 
 - *-p 5001:5001* -> on relie le port 5001 du conteneur et le port 5001 du pc (car le simul envoi sur le port 5001 du pc)
@@ -53,9 +53,9 @@ simul -> api -> **sensor_raw** -> triage lis dans la queue **sensor_raw** puis r
 # Services
 ```bash
 docker build . -t service
-docker run --rm --name temp_service -e RABBITMQ_HOST=host.docker.internal -e RABBITMQ_USER=User -e RABBITMQ_PASSWORD=password -e TYPE=temperature service
-docker run --rm --name air_service -e RABBITMQ_HOST=host.docker.internal -e RABBITMQ_USER=User -e RABBITMQ_PASSWORD=password -e TYPE=air_quality service
-docker run --rm --name humidity_service -e RABBITMQ_HOST=host.docker.internal -e RABBITMQ_USER=User -e RABBITMQ_PASSWORD=password -e TYPE=humidity service
+docker run --rm --name temp_service -e RABBITMQ_HOST=host.docker.internal -e RABBITMQ_USER=User -e RABBITMQ_PASSWORD=password -e TYPE=temperature -e MIN_VALUE=-50 -e MAX_VALUE=50 service
+docker run --rm --name air_service -e RABBITMQ_HOST=host.docker.internal -e RABBITMQ_USER=User -e RABBITMQ_PASSWORD=password -e TYPE=air_quality -e MAX_VALUE=0 -e MAX_VALUE=1000 service
+docker run --rm --name humidity_service -e RABBITMQ_HOST=host.docker.internal -e RABBITMQ_USER=User -e RABBITMQ_PASSWORD=password -e TYPE=humidity -e MAX_VALUE=0 -e MAX_VALUE=100 service
 ```
 
 
